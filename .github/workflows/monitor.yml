@@ -2,8 +2,12 @@ name: MacBook 24/7 Hunter
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: macbook-hunter-run
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -11,37 +15,34 @@ permissions:
 jobs:
   hunt:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - name: Stažení repozitáře
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Nastavení Pythonu 3.12
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-          cache: "pip"
+          python-version: '3.12'
+          cache: 'pip'
 
-      - name: Instalace knihoven a prohlížeče
-        run: |
-          pip install -r requirements.txt
-          playwright install chromium --with-deps
+      - name: Install dependencies
+        run: pip install -r requirements.txt
 
-      - name: Spuštění agenta
+      - name: Run MacBook Hunter v6
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: python main.py
 
-      - name: Uložení paměti (state.json)
+      - name: Commit updated state.json
         run: |
-          git config user.name "MacBook Hunter Bot"
-          git config user.email "bot@users.noreply.github.com"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
           git add state.json
           if ! git diff --staged --quiet; then
-            git commit -m "chore: update seen offers state"
-            git pull --rebase
+            git commit -m "chore: update state.json [skip ci]"
+            git pull --rebase origin HEAD
             git push
           fi
