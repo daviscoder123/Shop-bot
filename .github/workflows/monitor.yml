@@ -11,6 +11,7 @@ permissions:
 jobs:
   hunt:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Stažení repozitáře
         uses: actions/checkout@v4
@@ -21,14 +22,17 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Instalace knihoven
-        run: pip install -r requirements.txt
+      - name: Instalace knihoven a prohlížeče
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium --with-deps
 
       - name: Spuštění agenta
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: python main.py
 
       - name: Uložení paměti (state.json)
